@@ -1,0 +1,6 @@
+event_id | timestamp | door | badge_id | actor_id | action | result | session_start | session_end | provenance
+ACC-001 | 2026-11-30T10:01:50+05:30 | restricted_storage | BADGE-OPS-01 | STAFF-OPS-01 | access_session | granted | 2026-11-30T10:01:50+05:30 | 2026-11-30T10:10:00+05:30 | scenario context aligned to uniformed staff visit
+ACC-002 | 2026-12-02T19:01:50+05:30 | restricted_storage | BADGE-MAINT-02 | STAFF-MAINT-02 | access_session | granted | 2026-12-02T19:01:50+05:30 | 2026-12-02T19:15:00+05:30 | scenario context aligned to scheduled toolbox visit
+ACC-003 | 2026-12-02T22:59:00+05:30 | main_gate | BADGE-TECH-01 | TECH-NIGHT-01 | access_session | granted | 2026-12-02T22:59:00+05:30 | 2026-12-02T23:30:00+05:30 | scenario context aligned to scheduled overnight technician
+ACC-004 | 2026-12-03T03:02:00+05:30 | restricted_storage | none | unknown | handle_attempt | denied |  |  | no open badge session; aligned to handle-pulling frames
+ACC-005 | 2026-12-03T03:03:30+05:30 | restricted_storage | none | unknown | door_alarm_reset | acknowledged |  |  | security acknowledged the access-control alarm

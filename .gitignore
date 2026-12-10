@@ -9,3 +9,13 @@ wheels/
 # Virtual environments
 .venv
 .env
+.env.*
+!.env.example
+data/*.sqlite3
+data/*.sqlite3-*
+tmp/
+.uv-cache/
+__pycache__/
+*.py[cod]
+*.pytest_cache/
+.env.example

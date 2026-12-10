@@ -1,0 +1,9 @@
+record_type | record_id | category | description | aliases | validity | provenance
+person | STAFF-OPS-01 | site_operations | Site operations staff member in uniform; face not identified from drone imagery | uniformed staff | scenario context, not facial identification
+person | STAFF-MAINT-02 | maintenance_staff | Facilities maintenance staff member carrying a toolbox | maintenance staff; toolbox | scenario context, not facial identification
+person | TECH-NIGHT-01 | on_call_technician | Authorized on-call technician for overnight equipment work | night technician; laptop bag | scenario context, not facial identification
+vehicle | VEH-OWNER-F150 | owner_vehicle | Blue Ford F150 pickup truck | blue Ford F150; Ford pickup | seen in garage/parking observations
+vehicle | VEH-STAFF-MARUTI | staff_vehicle | Silver Maruti Suzuki sedan | silver Maruti sedan | seen in parking observations
+vehicle | VEH-STAFF-HYUNDAI | staff_vehicle | White Hyundai hatchback | white Hyundai hatchback | seen in parking observations
+vehicle | VEH-STAFF-SCOOTER | staff_vehicle | Red Honda scooter | red Honda scooter | seen in parking observations
+vehicle | VEH-TECH-TOYOTA | authorized_service_vehicle | Grey Toyota hatchback used by the on-call technician | grey Toyota hatchback; gray Toyota hatchback | matched to scheduled technician visit

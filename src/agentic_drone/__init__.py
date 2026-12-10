@@ -1,0 +1,2 @@
+"""Drone campus monitoring prototype."""
+

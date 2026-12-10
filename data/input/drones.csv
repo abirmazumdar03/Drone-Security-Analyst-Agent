@@ -1,0 +1,3 @@
+drone_id,drone_role,drone_type,dock_id,max_flight_min,recharge_min,return_battery_pct,patrol_altitude_m,max_wind_mps
+D1,primary,small_multirotor,DOCK-1,30,40,30,30,10
+D2,secondary,small_multirotor,DOCK-2,30,40,30,30,10
