@@ -23,8 +23,8 @@ class Settings:
     notification_email: str | None
     smtp_host: str | None
     smtp_port: int
-    smtp_username: str | None
-    smtp_password: str | None
+    smtp_from_email: str | None
+    smtp_starttls: bool
     notification_dry_run: bool
 
     @classmethod
@@ -51,7 +51,7 @@ class Settings:
             notification_email=os.getenv("MAINTENANCE_EMAIL"),
             smtp_host=os.getenv("SMTP_HOST"),
             smtp_port=int(os.getenv("SMTP_PORT", "587")),
-            smtp_username=os.getenv("SMTP_USERNAME"),
-            smtp_password=os.getenv("SMTP_PASSWORD"),
+            smtp_from_email=os.getenv("SMTP_FROM_EMAIL"),
+            smtp_starttls=os.getenv("SMTP_STARTTLS", "true").lower() in {"1", "true", "yes"},
             notification_dry_run=os.getenv("NOTIFICATION_DRY_RUN", "true").lower() in {"1", "true", "yes"},
         )

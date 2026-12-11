@@ -8,6 +8,7 @@ from agentic_drone.agent import GroundedAnalyst
 from agentic_drone.config import Settings
 from agentic_drone.ingestion import DatasetLoader
 from agentic_drone.models import Drone, Frame, Telemetry
+from agentic_drone.notifications import NotificationService
 from agentic_drone.repository import SQLiteRepository
 from agentic_drone.rules import build_alerts
 
@@ -156,7 +157,7 @@ def test_agent_answers_alert_follow_up_from_alert_register(tmp_path):
     repository.sync(dataset, (alert,))
     settings = Settings(tmp_path, tmp_path / "index.sqlite3", None, None,
                         "https://api.groq.com/openai/v1", None, "groq-model", "fallback-model",
-                        "ap-south-1", None, None, None, 587, None, None, True)
+                        "ap-south-1", None, None, None, 587, None, True, True)
     result = GroundedAnalyst(repository, settings).answer("What alerts were raised?", "2026-12-01")
     assert "Person crossing the perimeter" in result["answer"]
     assert result["source"] == "indexed alert register"
@@ -166,7 +167,7 @@ def test_agent_can_retrieve_operator_context_without_matching_frames(tmp_path):
     repository = SQLiteRepository(tmp_path / "index.sqlite3")
     settings = Settings(tmp_path, tmp_path / "index.sqlite3", None, None,
                         "https://api.groq.com/openai/v1", None, "groq-model", "fallback-model",
-                        "ap-south-1", None, None, None, 587, None, None, True)
+                        "ap-south-1", None, None, None, 587, None, True, True)
     context = {
         "operator_actions.txt": ({
             "timestamp": "2026-12-04T16:01:00+05:30", "incident_ref": "GARAGE-BATTERY-FIRE",
@@ -177,4 +178,27 @@ def test_agent_can_retrieve_operator_context_without_matching_frames(tmp_path):
     result = GroundedAnalyst(repository, settings, context).answer("What did staff do after the fire?", "2026-12-04")
     assert "isolated the cabinet" in result["answer"]
     assert "operator_actions.txt" in result["answer"]
+
+
+def test_maintenance_email_uses_smtp_relay_without_login(tmp_path, monkeypatch):
+    settings = Settings(tmp_path, tmp_path / "index.sqlite3", None, None,
+                        "https://api.groq.com/openai/v1", None, "groq-model", "fallback-model",
+                        "ap-south-1", None, "owner@example.com", "relay.example.com", 587,
+                        "alerts@example.com", True, False)
+    sent = []
+
+    class Relay:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def starttls(self):
+            sent.append("starttls")
+        def send_message(self, message):
+            sent.append((message["From"], message["To"], message["Subject"]))
+
+    monkeypatch.setattr("agentic_drone.notifications.smtplib.SMTP", lambda *args, **kwargs: Relay())
+    status = NotificationService(settings).send_maintenance_email("Drone fault", "Inspect D1")
+    assert status == "sent"
+    assert sent == ["starttls", ("alerts@example.com", "owner@example.com", "Drone fault")]
 

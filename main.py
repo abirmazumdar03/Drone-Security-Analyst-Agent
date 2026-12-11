@@ -168,7 +168,7 @@ with tab_alerts:
             status = service.notifications.send_alert(alert)
             service.repository.record_delivery(alert["incident_key"], "sns", status)
             st.toast(f"SNS notification: {status.replace('_', ' ')}")
-    st.caption("Sample footage is historical. Notifications are manual and dry-run by default; configure AWS SNS/SMTP and explicitly disable dry-run to send.")
+    st.caption("Sample footage is historical. Notifications are dry-run by default. Maintenance email uses a passwordless SMTP relay; the relay must permit sending from this app.")
 
 with tab_agent:
     st.subheader("Ask about the footage")

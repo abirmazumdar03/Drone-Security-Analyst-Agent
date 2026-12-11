@@ -27,7 +27,7 @@ class GroundedAnalyst:
             providers.append((self.settings.primary_llm_api_key, self.settings.primary_llm_base_url, self.settings.llm_model, "primary Groq"))
         if self.settings.fallback_llm_api_key:
             providers.append((self.settings.fallback_llm_api_key, self.settings.fallback_llm_base_url or self.settings.primary_llm_base_url, self.settings.fallback_llm_model, "fallback LLM"))
-        for api_key, base_url, model, label in providers:
+        for index, (api_key, base_url, model, label) in enumerate(providers):
             try:
                 from groq import Groq
                 client = Groq(api_key=api_key, base_url=base_url)
@@ -41,7 +41,10 @@ class GroundedAnalyst:
                 if content.strip():
                     return content.strip(), label
             except Exception as error:  # LLM outages must not take down the deterministic pipeline.
-                logger.warning("%s request failed; trying next configured provider (%s)", label, type(error).__name__)
+                status_code = getattr(error, "status_code", None)
+                detail = str(error).replace(api_key, "[REDACTED]")[:500]
+                next_step = "trying next configured provider" if index + 1 < len(providers) else "no configured provider remains"
+                logger.warning("%s request failed (%s, HTTP %s); %s. Details: %s", label, type(error).__name__, status_code or "n/a", next_step, detail)
         return "", "deterministic"
 
     def answer(self, question: str, day: str | None = None) -> dict[str, str]:
