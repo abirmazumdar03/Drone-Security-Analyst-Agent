@@ -36,8 +36,6 @@ h1,h2,h3 { font-family:'Space Grotesk',sans-serif; letter-spacing:-.025em; color
 .alert-meta { color:#62738a; font-size:12px; margin:4px 0 7px; }
 .alert-body { color:#33465e; font-size:13px; line-height:1.45; }
 .quality { background:#fff8e8; border:1px solid #f1dfb3; padding:12px 14px; border-radius:11px; color:#73571b; font-size:13px; }
-[data-testid="stMetric"] { background:white; border:1px solid #e6ebf2; padding:14px 17px; border-radius:14px; }
-[data-testid="stMetricLabel"] { color:#62738a; }
 button[kind="primary"] { background:#176b62; border-color:#176b62; }
 </style>
 """, unsafe_allow_html=True)
@@ -67,7 +65,11 @@ date_values = [__import__("datetime").date.fromisoformat(item) for item in dates
 with st.sidebar:
     st.markdown("### 🛰️ Campus Watch")
     st.caption("Drone security analyst")
-    selected_date = st.date_input("Footage date", value=date_values[-1], min_value=date_values[0], max_value=date_values[-1])
+    selected_date = st.date_input(
+        "Footage date",
+        value=date_values[-1],
+        help="Choose any date. Dates without indexed footage will show an empty-data message.",
+    )
     day = selected_date.isoformat()
     if day not in dates:
         st.warning("No footage is indexed for this date.")
