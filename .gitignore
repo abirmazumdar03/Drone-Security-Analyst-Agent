@@ -21,3 +21,4 @@ __pycache__/
 .pytest-tmp/
 .pytest-work/
 .env.example
+!.env.example

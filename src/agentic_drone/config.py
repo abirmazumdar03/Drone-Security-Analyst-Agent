@@ -42,7 +42,8 @@ class Settings:
             database_path=Path(os.getenv("DATABASE_PATH", str(ROOT / "data" / "drone_analytics.sqlite3"))),
             primary_llm_api_key=os.getenv("GROQ_API_KEY"),
             fallback_llm_api_key=os.getenv("FALLBACK_LLM_API_KEY"),
-            primary_llm_base_url=os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1"),
+            # The Groq SDK's generated resource path already includes /openai/v1.
+            primary_llm_base_url=os.getenv("GROQ_BASE_URL", "https://api.groq.com"),
             fallback_llm_base_url=os.getenv("FALLBACK_LLM_BASE_URL"),
             llm_model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
             fallback_llm_model=os.getenv("FALLBACK_LLM_MODEL", "llama-3.3-70b-versatile"),
