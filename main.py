@@ -24,7 +24,15 @@ html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
 h1,h2,h3 { font-family:'Space Grotesk',sans-serif; letter-spacing:-.025em; color:var(--ink); }
 .block-container { padding-top:2rem; padding-bottom:3rem; max-width:1480px; }
 [data-testid="stSidebar"] { background:#12243a; }
-[data-testid="stSidebar"] * { color:#edf5f5 !important; }
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] [data-testid="stWidgetLabel"] { color:#edf5f5 !important; }
+[data-testid="stSidebar"] input,
+[data-testid="stSidebar"] textarea,
+[data-testid="stSidebar"] select { color:#12243a !important; background:#ffffff !important; }
+[data-testid="stSidebar"] button { color:#12243a !important; }
+[data-testid="stSidebar"] [data-testid="stAlert"] { color:#12243a !important; }
 .hero { background:linear-gradient(120deg,#12243a 0%,#174f54 60%,#176b62 100%); border-radius:20px; padding:26px 30px; color:white; margin-bottom:22px; }
 .hero h1 { color:white; margin:0 0 5px 0; font-size:32px; }
 .hero p { color:#d5e7e5; margin:0; }
@@ -36,7 +44,7 @@ h1,h2,h3 { font-family:'Space Grotesk',sans-serif; letter-spacing:-.025em; color
 .alert-meta { color:#62738a; font-size:12px; margin:4px 0 7px; }
 .alert-body { color:#33465e; font-size:13px; line-height:1.45; }
 .quality { background:#fff8e8; border:1px solid #f1dfb3; padding:12px 14px; border-radius:11px; color:#73571b; font-size:13px; }
-button[kind="primary"] { background:#176b62; border-color:#176b62; }
+[data-testid="stSidebar"] button[kind="primary"], button[kind="primary"] { background:#176b62; border-color:#176b62; color:#ffffff !important; }
 </style>
 """, unsafe_allow_html=True)
 
