@@ -44,6 +44,7 @@ class DroneAnalystService:
         self.dataset = latest
         self.alerts = build_alerts(latest.frames, latest.telemetry, latest.drones, latest.context)
         self.analyst.context = latest.context
+        self.analyst._summary_cache.clear()
         self.changed = self.repository.sync(latest, self.alerts, pipeline_version=RULES_VERSION)
         if self.changed:
             self._dispatch_recent_alerts()

@@ -11,6 +11,7 @@ import streamlit as st
 
 from agentic_drone.config import Settings
 from agentic_drone.service import DroneAnalystService
+from agentic_drone.events import build_sightings
 
 
 st.set_page_config(page_title="Campus Drone Analyst", page_icon="🛰️", layout="wide", initial_sidebar_state="expanded")
@@ -109,7 +110,7 @@ with st.container():
     metric_columns[3].metric("Needs review", stats["needs_review"])
     metric_columns[4].metric("Telemetry linked", f"{stats['telemetry_matched']:,}/{stats['frames']:,}")
 
-tab_overview, tab_footage, tab_alerts, tab_agent, tab_fleet = st.tabs(["Overview", "Footage index", "Alerts", "Ask the agent", "Fleet & data"])
+tab_overview, tab_footage, tab_alerts, tab_agent, tab_activity, tab_fleet = st.tabs(["Overview", "Footage index", "Alerts", "Ask the agent", "Activity log", "Fleet & data"])
 
 with tab_overview:
     left, right = st.columns([1.15, 1])
@@ -190,6 +191,21 @@ with tab_agent:
         st.markdown(answer["answer"])
         st.caption(f"Evidence source: {answer['source']}")
     st.markdown("**Try:** What objects were observed? · Was anyone at the restricted storage? · Which alerts need review?")
+
+with tab_activity:
+    st.subheader("Activity log")
+    subject = st.selectbox("Subject", ["truck", "person", "car", "two-wheeler", "animal", "smoke", "fire"])
+    sightings = build_sightings(service.dataset.frames, subject,
+                                service.dataset.context.get("known_list.txt", ()))
+    sightings = [s for s in sightings if s["start"].startswith(day)]
+    st.caption(f"{len(sightings)} sighting(s); a sighting is a grouped observation, not proof of entry.")
+    if sightings:
+        st.dataframe([{"Subject": s["subject"], "Start": s["start"][11:19], "End": s["end"][11:19],
+                       "Zones": ", ".join(s["zones"]), "Frames": s["frame_count"],
+                       "Movement": s["movement"], "Description": s["description"]} for s in sightings],
+                     width="stretch", hide_index=True)
+    else:
+        st.info("No matching sightings for this date.")
 
 with tab_fleet:
     st.subheader("Drone and telemetry health")

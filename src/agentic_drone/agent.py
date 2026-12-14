@@ -141,6 +141,8 @@ class GroundedAnalyst:
         stats = self.repository.stats(day)
         object_counts = self.repository.object_counts(day)
         alerts = self.repository.alerts(day=day)
+        severity = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
+        alerts = sorted(alerts, key=lambda a: (severity.get(a["level"], 3), a["timestamp"]))
         evidence: dict[str, Any] = {
             "date": day, "frames": stats["frames"], "object_frame_observations": object_counts,
             "alerts": [{"level": a["level"], "rule": a["rule_id"], "title": a["title"], "time": a["timestamp"]} for a in alerts],
@@ -151,7 +153,13 @@ class GroundedAnalyst:
             result = {"summary": text.replace("\n", " "), "source": provider}
             self._summary_cache[day] = result
             return result
-        headline = ", ".join(f"{alert['title'].lower()} at {alert['timestamp'][11:16]}" for alert in alerts[:2]) or "no rule-based security alerts"
+        high = [a for a in alerts if a["level"] == "HIGH"]
+        other_count = len(alerts) - len(high)
+        headline = ", ".join(f"{alert['title'].lower()} at {alert['timestamp'][11:16]}" for alert in high)
+        if not headline:
+            headline = "no high-priority security alerts"
+        if other_count:
+            headline += f"; {other_count} additional lower-priority alert(s)"
         animals = object_counts.get("animal", 0)
         extras = f"; animal observations appear in {animals} frames" if animals else ""
         result = {"summary": f"On {day}, {stats['frames']:,} campus frames were indexed with {headline}{extras}.", "source": "deterministic fallback"}

@@ -7,7 +7,7 @@ Campus Watch is a local-first prototype for reviewing simulated campus drone pat
 ## What it does
 
 - Loads `frames.txt`, `telemetry.csv`, `drones.csv`, and supporting context logs from `data/input/`.
-- Normalizes timestamps and joins telemetry to frames by frame identifier when available, with timestamp/drone matching during import.
+- Normalizes timestamps and joins telemetry to frames by frame identifier during import. Unmatched records are retained and reported; timestamp/drone fallback matching is not implemented.
 - Extracts object/event facts from frame descriptions and indexes observations in SQLite by time, date, zone, drone, and object.
 - Groups consecutive observations into incidents and applies rules for smoke/fire, fence crossing, restricted entry, nighttime loitering, unknown vehicles, gate-open events, drone faults, low battery, and missed patrols.
 - Shows daily metrics, an object chart, searchable frame records, alerts, drone telemetry health, and ingestion warnings in Streamlit.
@@ -99,7 +99,7 @@ Simulated text frames + telemetry + context files
        dry-run / SMTP / optional SNS
 ```
 
-The code is a modular monolith organized around an ingestion-to-analysis pipeline. `DatasetLoader` normalizes inputs; detection helpers extract facts; the rule engine groups observations into incident episodes; `SQLiteRepository` owns persistence and indexed reads; `DroneAnalystService` orchestrates refresh and notifications; `GroundedAnalyst` retrieves matching evidence before generating an answer. Decision-critical alerts are rule-based and do not depend on an LLM response.
+The code is a modular monolith organized around an ingestion-to-analysis pipeline. `DatasetLoader` normalizes inputs; detection helpers extract facts; the rule engine groups observations into incident episodes; `SQLiteRepository` owns persistence and indexed reads; `DroneAnalystService` orchestrates refresh and notifications; `GroundedAnalyst` retrieves matching evidence before generating an optional answer. The current analyst uses SQLite keyword matching, not semantic/vector retrieval. Decision-critical alerts are rule-based and do not depend on an LLM response.
 
 ## Safety, resilience, and limits
 

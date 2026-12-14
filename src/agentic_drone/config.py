@@ -45,8 +45,8 @@ class Settings:
             # The Groq SDK's generated resource path already includes /openai/v1.
             primary_llm_base_url=os.getenv("GROQ_BASE_URL", "https://api.groq.com"),
             fallback_llm_base_url=os.getenv("FALLBACK_LLM_BASE_URL"),
-            llm_model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
-            fallback_llm_model=os.getenv("FALLBACK_LLM_MODEL", "llama-3.3-70b-versatile"),
+            llm_model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
+            fallback_llm_model=os.getenv("FALLBACK_LLM_MODEL", "openai/gpt-oss-120b"),
             aws_region=os.getenv("AWS_REGION", "ap-south-1"),
             sns_topic_arn=os.getenv("AWS_SNS_TOPIC_ARN"),
             notification_email=os.getenv("MAINTENANCE_EMAIL"),
