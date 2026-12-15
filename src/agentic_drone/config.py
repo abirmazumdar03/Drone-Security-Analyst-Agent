@@ -26,6 +26,9 @@ class Settings:
     smtp_from_email: str | None
     smtp_starttls: bool
     notification_dry_run: bool
+    pinecone_api_key: str | None = None
+    index_name: str | None = None
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -45,8 +48,8 @@ class Settings:
             # The Groq SDK's generated resource path already includes /openai/v1.
             primary_llm_base_url=os.getenv("GROQ_BASE_URL", "https://api.groq.com"),
             fallback_llm_base_url=os.getenv("FALLBACK_LLM_BASE_URL"),
-            llm_model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
-            fallback_llm_model=os.getenv("FALLBACK_LLM_MODEL", "llama-3.3-70b-versatile"),
+            llm_model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
+            fallback_llm_model=os.getenv("FALLBACK_LLM_MODEL", "openai/gpt-oss-120b"),
             aws_region=os.getenv("AWS_REGION", "ap-south-1"),
             sns_topic_arn=os.getenv("AWS_SNS_TOPIC_ARN"),
             notification_email=os.getenv("MAINTENANCE_EMAIL"),
@@ -55,4 +58,7 @@ class Settings:
             smtp_from_email=os.getenv("SMTP_FROM_EMAIL"),
             smtp_starttls=os.getenv("SMTP_STARTTLS", "true").lower() in {"1", "true", "yes"},
             notification_dry_run=os.getenv("NOTIFICATION_DRY_RUN", "true").lower() in {"1", "true", "yes"},
+            pinecone_api_key=os.getenv("PINECONE_API_KEY"),
+            index_name=os.getenv("INDEX_NAME"),
+            embedding_model=os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"),
         )

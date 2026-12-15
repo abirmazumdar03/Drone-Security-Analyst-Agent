@@ -7,7 +7,7 @@ Campus Watch is a local-first prototype for reviewing simulated campus drone pat
 ## What it does
 
 - Loads `frames.txt`, `telemetry.csv`, `drones.csv`, and supporting context logs from `data/input/`.
-- Normalizes timestamps and joins telemetry to frames by frame identifier when available, with timestamp/drone matching during import.
+- Normalizes timestamps and joins telemetry to frames by frame identifier during import. Unmatched records are retained and reported; timestamp/drone fallback matching is not implemented.
 - Extracts object/event facts from frame descriptions and indexes observations in SQLite by time, date, zone, drone, and object.
 - Groups consecutive observations into incidents and applies rules for smoke/fire, fence crossing, restricted entry, nighttime loitering, unknown vehicles, gate-open events, drone faults, low battery, and missed patrols.
 - Shows daily metrics, an object chart, searchable frame records, alerts, drone telemetry health, and ingestion warnings in Streamlit.
@@ -52,10 +52,12 @@ uv run streamlit run main.py
 |---|---|---|
 | `GROQ_API_KEY` | Optional primary Groq credential | Optional; blank uses offline answer path |
 | `GROQ_BASE_URL` | Groq API origin | `https://api.groq.com` |
-| `GROQ_MODEL` | Primary chat model ID | `llama-3.3-70b-versatile` |
+| `GROQ_MODEL` | Primary chat model ID | `openai/gpt-oss-120b` |
 | `FALLBACK_LLM_API_KEY` | Optional secondary provider credential | Unset by default |
 | `FALLBACK_LLM_BASE_URL` | Secondary OpenAI-compatible endpoint | Unset; inherits primary URL |
-| `FALLBACK_LLM_MODEL` | Secondary model ID | `llama-3.3-70b-versatile` |
+| `FALLBACK_LLM_MODEL` | Secondary model ID | `openai/gpt-oss-120b` |
+| `PINECONE_API_KEY`, `INDEX_NAME` | Optional vector index credentials/name | Optional; semantic search unavailable when unset |
+| `EMBEDDING_MODEL` | Local sentence-transformer model | `sentence-transformers/all-MiniLM-L6-v2` |
 | `DATA_DIR` | Input dataset directory | `data/input` |
 | `DATABASE_PATH` | SQLite database file | `data/drone_analytics.sqlite3` |
 | `NOTIFICATION_DRY_RUN` | Suppress actual outbound notifications | `true` |
@@ -99,7 +101,9 @@ Simulated text frames + telemetry + context files
        dry-run / SMTP / optional SNS
 ```
 
-The code is a modular monolith organized around an ingestion-to-analysis pipeline. `DatasetLoader` normalizes inputs; detection helpers extract facts; the rule engine groups observations into incident episodes; `SQLiteRepository` owns persistence and indexed reads; `DroneAnalystService` orchestrates refresh and notifications; `GroundedAnalyst` retrieves matching evidence before generating an answer. Decision-critical alerts are rule-based and do not depend on an LLM response.
+The code is a modular monolith organized around an ingestion-to-analysis pipeline. `DatasetLoader` normalizes inputs; detection helpers extract facts; the rule engine groups observations into incident episodes; `SQLiteRepository` owns persistence and indexed reads; `DroneAnalystService` orchestrates refresh and notifications; `GroundedAnalyst` supplies offline answers. Optional Pinecone/LangChain semantic and agent components are present, but require their runtime packages and provider credentials. Decision-critical alerts are rule-based and do not depend on an LLM response.
+
+When Pinecone and embedding dependencies are installed and configured, the optional semantic index stores one document per distinct date, zone, and description using the configured MiniLM sentence-transformer. SQLite remains authoritative for frame-level records, exact filters, telemetry, alerts, and counts; Pinecone is only for meaning-based observation lookup. The LangChain agent exposes six read-only tools for footage search, sightings, alerts, object summaries, site logs, and fleet status. Sighting counts are grouped observation episodes and do not prove separate objects or entries. Without configured providers, the dashboard remains available with offline keyword and rule-based answers.
 
 ## Safety, resilience, and limits
 
@@ -110,6 +114,8 @@ The code is a modular monolith organized around an ingestion-to-analysis pipelin
 - LLM errors are logged with status/detail (credential redaction) and fall back to deterministic responses. Sharing the same key and model across primary and fallback does not provide independent-provider resilience.
 - Notifications default to dry-run; historical sample alerts are not sent as live notifications during initial load.
 - This is a prototype, not a safety-certified security or flight system. Text descriptions can be incomplete or wrong; rule-based detections are not computer vision. Human review is required before action.
+- The semantic index, hosted model, and notification channels require external credentials and network access. For scale, keep raw frame-level facts and exact counts in SQLite or a suitable relational store, while maintaining only deduplicated searchable descriptions in the vector service; do not derive counts from semantic search results.
+- AI assistance in development was used for implementation and test authoring; alert decisions remain deterministic code, and all frame/log content is treated as untrusted data.
 
 ## Validation
 

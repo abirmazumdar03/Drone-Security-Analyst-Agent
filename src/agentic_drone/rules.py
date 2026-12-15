@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from .detection import event_facts, person_signature
 from .models import Alert, Drone, Frame, Telemetry
 
-RULES_VERSION = "2026.12.5"
+RULES_VERSION = "2026.12.15"
 
 
 def _night(timestamp) -> bool:
@@ -130,7 +130,8 @@ def build_alerts(frames: tuple[Frame, ...], telemetry: tuple[Telemetry, ...], dr
         add("UNKNOWN_VEHICLE", "MEDIUM", "Unmarked vehicle observed at night", episode[0].description,
             "Check the visitor and delivery schedule, then ask security to verify the vehicle.", episode,
             review=True)
-    for episode in _episodes(by_rule["loitering"], lambda f: (f.zone, person_signature(f.description))):
+    # Identity cannot be established from text descriptions; group by zone.
+    for episode in _episodes(by_rule["loitering"], lambda f: f.zone):
         if (episode[-1].timestamp - episode[0].timestamp).total_seconds() > 120:
             add("LOITERING", "HIGH", "Person loitering at night", episode[0].description,
                 "Keep the drone at a safe distance and ask security to check the area.", episode)

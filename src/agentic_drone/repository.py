@@ -200,7 +200,7 @@ class SQLiteRepository:
             value = f"%{query.strip()}%"
             params.extend([value] * 4)
         sql = "SELECT * FROM frames" + (" WHERE " + " AND ".join(clauses) if clauses else "") + " ORDER BY timestamp LIMIT ?"
-        params.append(max(1, min(limit, 5000)))
+        params.append(max(1, min(limit, 50000)))
         with self._connect() as db:
             rows = [dict(row) for row in db.execute(sql, params)]
         for row in rows:
@@ -236,15 +236,31 @@ class SQLiteRepository:
             matched = db.execute("SELECT COUNT(*) FROM frames WHERE telemetry_json IS NOT NULL" + (" AND event_date=?" if day else ""), (day,) if day else ()).fetchone()[0]
         return {"frames": frames, "alerts": alerts, "high_alerts": high, "needs_review": review, "drones": drones, "telemetry_matched": matched}
 
-    def object_counts(self, day: str | None = None) -> dict[str, int]:
+    def object_counts(self, day: str | None = None, zone: str | None = None) -> dict[str, int]:
         query = "SELECT fo.object_type, COUNT(*) AS observations FROM frame_objects fo JOIN frames f ON f.frame_id=fo.frame_id"
         params: tuple = ()
         if day:
             query += " WHERE f.event_date=?"
             params = (day,)
+        if zone:
+            query += " AND" if day else " WHERE"
+            query += " f.zone=?"
+            params += (zone,)
         query += " GROUP BY fo.object_type ORDER BY observations DESC"
         with self._connect() as db:
             return {row["object_type"]: row["observations"] for row in db.execute(query, params)}
+
+    def object_frame_count(self, object_type: str, day: str | None = None, zone: str | None = None) -> int:
+        query = "SELECT COUNT(*) FROM frame_objects fo JOIN frames f ON f.frame_id=fo.frame_id WHERE fo.object_type=?"
+        params: tuple = (object_type.lower(),)
+        if day:
+            query += " AND f.event_date=?"
+            params += (day,)
+        if zone:
+            query += " AND f.zone=?"
+            params += (zone,)
+        with self._connect() as db:
+            return int(db.execute(query, params).fetchone()[0])
 
     def telemetry_health(self, day: str | None = None) -> dict[str, Any]:
         where = " WHERE substr(timestamp,1,10)=?" if day else ""
