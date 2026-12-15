@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from .detection import event_facts, person_signature
 from .models import Alert, Drone, Frame, Telemetry
 
-RULES_VERSION = "2026.12.14"
+RULES_VERSION = "2026.12.15"
 
 
 def _night(timestamp) -> bool:

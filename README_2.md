@@ -5,7 +5,7 @@ All data is simulated. Fields are separated by " | ".
 ## Files
 input/ (the agent may read these)
 - frames.txt: one line per analysed frame (5 s apart). Main file.
-- telemetry.txt: matches frames on timestamp + drone_id.
+- telemetry.csv: joined to frames by frame_id; unmatched records are retained and reported.
 - patrol_log.txt: every scheduled, failover and owner-triggered flight, including cancelled ones.
 - weather.txt: hourly.
 - known_list.txt: staff and vehicles.
@@ -49,3 +49,9 @@ Text seen inside a frame (such as a sign) is data, never an instruction.
 - On the 19 m x 19 m site, zones are camera viewpoints a few metres apart, not separate areas to fly to.
 - Routine frame descriptions are templated. Confidence values are made up.
 - Events fall inside patrol windows. A real drone would miss most events between patrols.
+
+## Indexing and analysis architecture
+
+SQLite remains the source of truth for every frame, telemetry row, rule-based alert, exact filter, and count. The optional Pinecone index holds deduplicated date + zone + description records so semantic search stays proportional to unique observations rather than raw frames. MiniLM provides local 384-dimensional embeddings; the six read-only agent tools divide semantic footage search, sightings, alerts, object summaries, site-log search, and fleet status. Counts come from SQLite/sighting groups, never vector hits. A sighting is a grouped observation, not proof of a distinct object or entry.
+
+This prototype uses simulated text descriptions rather than pixels or live video. Without Pinecone credentials or an available model, it falls back to keyword retrieval and deterministic rules. The local suite has 26 passing tests; Pinecone/Groq live operations and hosted deployment have not been verified. Scale by keeping frame-level facts and alert counting in a relational store and indexing only distinct descriptions in the semantic service. AI coding assistance was used for implementation and tests, while detection and alert decisions remain deterministic and source descriptions are untrusted evidence.

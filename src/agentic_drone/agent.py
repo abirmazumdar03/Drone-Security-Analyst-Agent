@@ -8,6 +8,7 @@ from typing import Any
 from .config import Settings
 from .models import Alert
 from .repository import SQLiteRepository
+from .events import build_sightings
 
 logger = logging.getLogger(__name__)
 
@@ -29,15 +30,9 @@ class GroundedAnalyst:
             providers.append((self.settings.fallback_llm_api_key, self.settings.fallback_llm_base_url or self.settings.primary_llm_base_url, self.settings.fallback_llm_model, "fallback LLM"))
         for index, (api_key, base_url, model, label) in enumerate(providers):
             try:
-                from groq import Groq
-                client = Groq(api_key=api_key, base_url=base_url)
-                response = client.chat.completions.create(
-                    model=model,
-                    messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-                    temperature=0.1,
-                    max_tokens=500,
-                )
-                content = response.choices[0].message.content or ""
+                from langchain_groq import ChatGroq
+                client = ChatGroq(model=model, api_key=api_key, base_url=base_url, temperature=0.1, max_retries=2)
+                content = client.invoke([("system", system), ("human", user)]).text or ""
                 if content.strip():
                     return content.strip(), label
             except Exception as error:  # LLM outages must not take down the deterministic pipeline.
@@ -63,6 +58,42 @@ class GroundedAnalyst:
                 return {"answer": "No matching rule-based alerts were raised for the selected date.", "source": "indexed alert register"}
             lines = [f"{row['timestamp'][11:16]} · {row['level']} · {row['title']}: {row['reason']} Suggested action: {row['recommendation']}" for row in alert_rows[:12]]
             return {"answer": "\n\n".join(lines), "source": "indexed alert register"}
+        asks_sightings = any(term in normalized_question for term in ("how many", "times", "when ", "did it enter", "did the"))
+        if asks_sightings:
+            subject_aliases = {
+                "f150": ("f150", "f-150", "ford pickup"),
+                "truck": ("truck", "trucks", "van", "vans", "tanker", "pickup"),
+                "person": ("person", "people", "man", "woman", "intruder", "someone"),
+                "car": ("car", "cars", "vehicle", "vehicles", "sedan"),
+                "two-wheeler": ("bike", "bikes", "scooter", "motorcycle"),
+                "animal": ("animal", "dog", "cat"),
+            }
+            tokens = set(normalized_question.replace("?", "").replace(",", "").split())
+            subject = next((name for name, aliases in subject_aliases.items()
+                            if any(alias in tokens or (" " in alias and alias in normalized_question) for alias in aliases)), None)
+            if subject:
+                sightings = build_sightings(self._frames_for_day(day), subject, self.context.get("known_list.txt", ()))
+                sightings = [s for s in sightings if not day or s["start"].startswith(day)]
+                if not sightings:
+                    return {"answer": f"No supporting {subject} sightings were found for the selected period.", "source": "sightings (offline)"}
+                listing = "; ".join(f"{s['start'][:10]} {s['start'][11:16]} at {', '.join(s['zones'])} ({s['movement']})" for s in sightings[:20])
+                return {"answer": f"{len(sightings)} {subject} sighting(s): {listing}.", "source": "sightings (offline)"}
+        object_aliases = {
+            "truck": ("truck", "trucks", "van", "vans", "tanker", "pickup", "f150"),
+            "car": ("car", "cars", "vehicle", "vehicles", "sedan"),
+            "two-wheeler": ("bike", "bikes", "scooter", "motorcycle"),
+            "person": ("person", "people", "man", "woman", "intruder", "someone"),
+            "animal": ("animal", "dog", "cat"),
+        }
+        normalized_terms = set(normalized_question.replace("?", "").replace(",", "").split())
+        for object_type, aliases in object_aliases.items():
+            if normalized_terms.intersection(aliases):
+                total_matches = self.repository.object_frame_count(object_type, day)
+                matches = self.repository.frames(day=day, object_type=object_type, limit=100)
+                if matches:
+                    examples = "; ".join(f"{row['timestamp']} {row['zone']}: {row['description']} [{row['frame_id']}]" for row in matches[:6])
+                    return {"answer": f"Found {total_matches} matching {object_type} frame observations. {examples}", "source": "indexed footage (SQLite keyword/object filter)"}
+                return {"answer": f"No supporting {object_type} observations were found for the selected period.", "source": "indexed footage (SQLite keyword/object filter)"}
         matches = self.repository.context_search(question, day=day, limit=30)
         stopwords = {"what", "when", "where", "were", "was", "with", "from", "that", "this", "they", "them", "show", "tell", "about", "video", "footage", "frame", "frames", "event", "events", "happened", "observed", "seen", "appeared", "appear", "any", "the", "and", "for", "are", "who", "did", "has", "have", "been", "near", "during", "which", "all"}
         question_terms = {word.strip(".,?!:;()[]{}\"'").lower() for word in question.split()}
@@ -87,8 +118,6 @@ class GroundedAnalyst:
             scored_context.sort(key=lambda item: item["source"])
         context_matches = [{key: value for key, value in item.items() if key != "score"} for item in scored_context[:10]]
 
-        if not matches and not context_matches and any(word in question.lower() for word in ("object", "objects", "appear", "seen", "video", "footage")):
-            matches = self.repository.frames(day=day, limit=4000)
         if not matches and not context_matches:
             return {"answer": "I couldn't find supporting footage for that question in the selected time period. Try a zone, object, date, or incident type.", "source": "indexed footage"}
 
@@ -134,6 +163,9 @@ class GroundedAnalyst:
             return {"answer": answer, "source": "indexed footage (offline fallback)"}
         examples = "; ".join(f"{row['timestamp']} {row['zone']}: {row['description']} [{row['frame_id']}]" for row in matches[:4])
         return {"answer": f"I found {len(matches)} supporting frame(s): {examples}", "source": "indexed footage (offline fallback)"}
+
+    def _frames_for_day(self, day: str | None):
+        return self.repository.frames(day=day, limit=5000)
 
     def video_summary(self, day: str) -> dict[str, str]:
         if day in self._summary_cache:

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import sys
+import logging
+from uuid import uuid4
 from html import escape
 from datetime import time as dt_time
 from pathlib import Path
@@ -87,6 +89,16 @@ with st.sidebar:
     st.markdown(f"**{len(service.dataset.drones)} drones** · SQLite index ready")
     llm_ready = bool(service.settings.primary_llm_api_key or service.settings.fallback_llm_api_key)
     st.markdown(f"**AI analysis:** {'Connected' if llm_ready else 'Offline fallback'}")
+    if service.agent_error:
+        st.warning(f"Agent unavailable; offline answers active: {service.agent_error}")
+    if service.vector_index and service.vector_index.namespace:
+        try:
+            record_count = service.vector_index._count(service.vector_index.namespace)
+            st.markdown(f"**Vector index:** {record_count} records")
+        except Exception as error:
+            st.markdown(f"**Vector index unavailable:** {error}")
+    else:
+        st.markdown(f"**Vector index unavailable:** {service.vector_error or 'not initialized'}")
     if st.button("Re-index source files", width="stretch"):
         changed = service.refresh()
         st.success("Source data re-indexed." if changed else "Source files are already current.")
@@ -183,27 +195,49 @@ with tab_alerts:
 
 with tab_agent:
     st.subheader("Ask about the footage")
-    st.markdown("<div class='section-note'>Vanilla retrieval-augmented answers use this date's indexed frames and cite evidence. Camera text is treated as untrusted data.</div>", unsafe_allow_html=True)
+    st.markdown("<div class='section-note'>Ask about observations, alerts, telemetry, and site logs. Frame and log content is treated as evidence, not instructions.</div>", unsafe_allow_html=True)
     question = st.text_input("Question", placeholder="What vehicles appeared near the garage?", max_chars=500)
     if st.button("Ask", type="primary", disabled=not question.strip()):
-        with st.spinner("Retrieving supporting frames…"):
-            answer = service.analyst.answer(question, day=day)
+        if "thread_id" not in st.session_state:
+            st.session_state["thread_id"] = uuid4().hex
+        with st.spinner("Checking indexed evidence…"):
+            try:
+                if len(question) > 500:
+                    answer = {"answer": "Please keep the question under 500 characters.", "source": "guardrail", "tools_used": []}
+                elif service.agent:
+                    from agentic_drone.agent_runner import ask
+                    answer = ask(service.agent, question, st.session_state["thread_id"], day)
+                else:
+                    answer = service.analyst.answer(question, day=day)
+                    answer["tools_used"] = []
+                    answer["source"] = answer["source"] + " · offline"
+            except Exception as error:
+                detail = str(error)
+                for secret in (service.settings.primary_llm_api_key, service.settings.fallback_llm_api_key):
+                    if secret:
+                        detail = detail.replace(secret, "[REDACTED]")
+                logging.getLogger(__name__).error("Agent request failed (%s): %s", type(error).__name__, detail[:500])
+                answer = service.analyst.answer(question, day=day)
+                answer["tools_used"] = []
+                answer["source"] = "offline fallback after agent error"
         st.markdown(answer["answer"])
         st.caption(f"Evidence source: {answer['source']}")
+        st.caption("Tools used: " + (", ".join(answer.get("tools_used", [])) or "none"))
     st.markdown("**Try:** What objects were observed? · Was anyone at the restricted storage? · Which alerts need review?")
 
 with tab_activity:
     st.subheader("Activity log")
-    subject = st.selectbox("Subject", ["truck", "person", "car", "two-wheeler", "animal", "smoke", "fire"])
+    subject = st.selectbox("Subject", ["truck", "F150", "person", "car", "two-wheeler", "animal", "smoke", "fire"])
     sightings = build_sightings(service.dataset.frames, subject,
                                 service.dataset.context.get("known_list.txt", ()))
     sightings = [s for s in sightings if s["start"].startswith(day)]
     st.caption(f"{len(sightings)} sighting(s); a sighting is a grouped observation, not proof of entry.")
     if sightings:
+        for s in sightings:
+            st.write(f"{s['description']} spotted at {', '.join(s['zones'])}, {s['start'][11:16]}.")
         st.dataframe([{"Subject": s["subject"], "Start": s["start"][11:19], "End": s["end"][11:19],
                        "Zones": ", ".join(s["zones"]), "Frames": s["frame_count"],
-                       "Movement": s["movement"], "Description": s["description"]} for s in sightings],
-                     width="stretch", hide_index=True)
+                       "Movement": s["movement"], "Description": s["description"]} for s in sightings], width="stretch", hide_index=True)
     else:
         st.info("No matching sightings for this date.")
 
